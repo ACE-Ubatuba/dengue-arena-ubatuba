@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <!-- Proteção para iOS: impede o zoom acidental ao tocar rápido na tela -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Dengue Arena - Ubatuba Challenge</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Plus Jakarta Sans', sans-serif; touch-action: manipulation; }
+    .font-gamer { font-family: 'Orbitron', sans-serif; }
+    .glow-green { box-shadow: 0 0 15px rgba(16, 185, 129, 0.4); }
+    .glow-cyan { box-shadow: 0 0 20px rgba(6, 182, 212, 0.6); }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade { animation: fadeIn 0.4s ease-out forwards; }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col justify-between antialiased selection:bg-cyan-500 selection:text-slate-900">
+
+  <script>
+    // Correção iOS: O motor de áudio começa desligado
+    let audioCtx = null;
+
+    function initAudio() {
+      try {
+        if (!audioCtx) {
+          const AudioContext = window.AudioContext || window.webkitAudioContext;
+          audioCtx = new AudioContext();
+        }
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+      } catch (e) {
+        console.log("Áudio não suportado ou bloqueado pelo iOS.", e);
+      }
+    }
+
+    function playAudio(type) {
+      try {
+        if (!audioCtx) return;
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        if (type === 'tap') {
+          osc.type = 'sine'; osc.frequency.setValueAtTime(600, audioCtx.currentTime); osc.frequency.exponentialRampToValueAtTime(1200, audioCtx.currentTime + 0.08);
+          gain.gain.setValueAtTime(0.1, audioCtx.currentTime); gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.08);
+          osc.start(); osc.stop(audioCtx.currentTime + 0.08);
+        } else if (type === 'correct') {
+          osc.type = 'square'; osc.frequency.setValueAtTime(587.33, audioCtx.currentTime); osc.frequency.setValueAtTime(880, audioCtx.currentTime + 0.08); 
+          gain.gain.setValueAtTime(0.06, audioCtx.currentTime); gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.22);
+          osc.start(); osc.stop(audioCtx.currentTime + 0.22);
+        } else if (type === 'wrong') {
+          osc.type = 'sawtooth'; osc.frequency.setValueAtTime(170, audioCtx.currentTime); osc.frequency.linearRampToValueAtTime(80, audioCtx.currentTime + 0.2);
+          gain.gain.setValueAtTime(0.12, audioCtx.currentTime); gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.2);
+          osc.start(); osc.stop(audioCtx.currentTime + 0.2);
+        } else if (type === 'victory') {
+          const notes = [523.25, 659.25, 783.99, 1046.50];
+          notes.forEach((f, i) => {
+            const o = audioCtx.createOscillator(); const g = audioCtx.createGain();
+            o.type = 'triangle'; o.frequency.value = f;
+            g.gain.setValueAtTime(0.08, audioCtx.currentTime + i * 0.08); g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + i * 0.08 + 0.25);
+            o.connect(g); g.connect(audioCtx.destination);
+            o.start(audioCtx.currentTime + i * 0.08); o.stop(audioCtx.currentTime + i * 0.08 + 0.25);
+          });
+        }
+      } catch (e) {
+        console.log("Erro ao tocar som.", e);
+      }
+    }
+  </script>
+
+  <!-- Cabeçalho (Header) -->
+  <header class="bg-slate-900/90 backdrop-blur-md border-b border-slate-800 p-4 sticky top-0 z-50 shadow-lg">
+    <div class="max-w-4xl mx-auto flex items-center justify-between gap-4">
+      <div class="flex items-center space-x-3 cursor-pointer" onclick="resetToHome()">
+        <div class="flex-shrink-0">
+          <!-- Brasão Ubatuba -->
+          <svg viewBox="0 0 100 110" class="w-9 h-10 md:w-11 md:h-12">
+            <path d="M 30,22 L 30,12 L 36,12 L 36,16 L 44,16 L 44,12 L 50,12 L 50,16 L 56,16 L 56,12 L 64,12 L 64,16 L 70,16 L 70,12 L 70,22 Z" fill="#cbd5e1" stroke="#475569" stroke-width="1.5"/>
+            <path d="M 25,25 L 75,25 C 75,25 75,65 50,80 C 25,65 25,25 25,25 Z" fill="#1e3a8a" stroke="#172554" stroke-width="2"/>
+            <path d="M 26,60 Q 38,55 50,60 T 74,60 L 74,70 Q 62,75 50,70 T 26,70 Z" fill="#0284c7"/>
+            <path d="M 35,50 C 45,55 55,55 65,50 C 60,45 40,45 35,50" fill="#b45309"/>
+            <circle cx="50" cy="38" r="7" fill="#f59e0b"/>
+            <path d="M 15,82 L 30,78 L 50,82 L 70,78 L 85,82 L 80,90 L 50,86 L 20,90 Z" fill="#dc2626"/>
+            <text x="50" y="87" font-family="'Orbitron', sans-serif" font-size="6" font-weight="900" fill="#ffffff" text-anchor="middle">UBATUBA</text>
+          </svg>
+        </div>
+        <div>
+          <h1 class="font-gamer text-sm md:text-base font-black tracking-wider bg-gradient-to-r from-cyan-400 to-emerald-400 bg-clip-text text-transparent">DENGUE ARENA</h1>
+        </div>
+      </div>
+      <div class="flex items-center space-x-3 md:space-x-4">
+        <div class="flex items-center space-x-2">
+          <div class="bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 px-2.5 py-1 rounded-lg text-xs font-bold flex items-center gap-1">
+            ⚡ Combo: <span id="hud-streak" class="font-gamer">0</span>
+          </div>
+          <div class="bg-cyan-500/10 border border-cyan-500/30 text-cyan-400 px-2.5 py-1 rounded-lg text-xs font-bold font-gamer">
+            <span id="hud-score">0000</span> PTS
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-grow max-w-2xl w-full mx-auto p-4 flex flex-col justify-center">
+    
+    <!-- TELA LOBBY -->
+    <section id="view-lobby" class="space-y-6 py-4 animate-fade">
+      <!-- Logo Controle de Endemias -->
+      <div class="flex justify-center mb-2">
+        <svg viewBox="0 0 120 120" class="w-32 h-32 text-cyan-400 drop-shadow-[0_0_15px_rgba(6,182,212,0.6)]">
+          <circle cx="60" cy="60" r="34" fill="none" stroke="currentColor" stroke-width="4"/>
+          <circle cx="60" cy="60" r="26" fill="none" stroke="currentColor" stroke-width="2.5"/>
+          <line x1="60" y1="10" x2="60" y2="110" stroke="currentColor" stroke-width="4"/>
+          <line x1="10" y1="60" x2="110" y2="60" stroke="currentColor" stroke-width="4"/>
+          <path id="path-top-logo" d="M 20,50 A 40,40 0 0,1 100,50" fill="none" />
+          <text font-family="'Plus Jakarta Sans', sans-serif" font-size="9" font-weight="900" fill="currentColor">
+            <textPath href="#path-top-logo" startOffset="50%" text-anchor="middle">Controle de Endemias</textPath>
+          </text>
+          <text x="60" y="115" font-family="'Plus Jakarta Sans', sans-serif" font-size="10" font-weight="900" fill="currentColor" text-anchor="middle">Ubatuba - SP</text>
+        </svg>
+      </div>
+
+      <div class="text-center space-y-2">
+        <h2 class="font-gamer text-2xl md:text-3xl font-black tracking-tight leading-none">MISSÃO: BLOQUEIO TÁTICO</h2>
+        <p class="text-xs md:text-sm text-slate-400 max-w-md mx-auto">Responda às 10 diretrizes corretamente, complete a missão na arena e proteja a nossa comunidade.</p>
+      </div>
+
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-4 glow-cyan">
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">Codinome de Agente:</label>
+          <input id="player-nick" type="text" maxlength="15" placeholder="Ex: Caiçara_Pro" class="w-full bg-slate-950 border-2 border-slate-800 focus:border-cyan-500 rounded-xl px-4 py-3 text-sm font-bold text-slate-200 outline-none transition-colors">
+        </div>
+        <button onclick="startGame()" class="w-full bg-gradient-to-r from-cyan-500 to-emerald-500 hover:from-cyan-400 hover:to-emerald-400 text-slate-950 font-gamer font-black py-4 rounded-xl shadow-lg transition-transform active:scale-95 tracking-wider text-sm">
+          ENTRAR NA ARENA ⚔️
+        </button>
+      </div>
+    </section>
+
+    <!-- TELA ARENA (QUIZ) -->
+    <section id="view-arena" class="hidden space-y-5 py-2 animate-fade">
+      <div class="flex items-center justify-between text-xs font-bold text-slate-400">
+        <span class="uppercase tracking-widest bg-slate-900 px-3 py-1.5 rounded-lg border border-slate-800">Fase <span id="q-index">1</span> / <span id="q-total">10</span></span>
+        <span class="text-emerald-400 flex items-center gap-1">⚡ Mult: <span id="q-multiplier" class="font-gamer">1x</span></span>
+      </div>
+      <div class="w-full h-2 bg-slate-900 rounded-full overflow-hidden border border-slate-800">
+        <div id="timer-bar" class="w-full h-full bg-gradient-to-r from-cyan-500 to-emerald-400 transition-all duration-100 ease-linear"></div>
+      </div>
+      <div class="bg-gradient-to-b from-slate-900 to-slate-950 border border-slate-800 rounded-2xl p-5 md:p-6 shadow-2xl">
+        <h3 id="arena-question" class="text-sm md:text-base font-bold text-slate-100 leading-relaxed">Carregando...</h3>
+      </div>
+      <div id="arena-options" class="flex flex-col space-y-3"></div>
+      <div id="arena-feedback" class="hidden p-4 rounded-xl border flex items-start gap-3">
+        <span id="feedback-icon" class="text-2xl"></span>
+        <div>
+          <h4 id="feedback-title" class="font-gamer text-[11px] font-bold tracking-wider">ANÁLISE DE CAMPO</h4>
+          <p id="feedback-desc" class="text-xs md:text-sm mt-1 text-slate-300 leading-relaxed"></p>
+        </div>
+      </div>
+      <button id="arena-next-btn" onclick="triggerNext()" class="hidden w-full bg-slate-800 hover:bg-slate-700 text-cyan-400 font-gamer font-bold py-3.5 rounded-xl border border-cyan-500/30 transition-colors active:scale-95 text-xs tracking-wider">
+        AVANÇAR DIRETRIZ >>
+      </button>
+    </section>
+
+    <!-- TELA SCORE (RESULTADOS) -->
+    <section id="view-score" class="hidden space-y-6 text-center py-4 animate-fade">
+      <div class="space-y-2">
+        <span class="text-5xl block">🏆</span>
+        <h2 class="font-gamer text-2xl md:text-3xl font-black uppercase tracking-tight">OPERAÇÃO FINALIZADA</h2>
+      </div>
+      <div class="bg-gradient-to-br from-slate-900 to-slate-950 border-2 border-cyan-500/30 rounded-3xl p-6 shadow-2xl max-w-sm mx-auto space-y-4">
+        <div>
+          <span class="text-[10px] uppercase font-bold text-slate-400 tracking-widest">Codinome</span>
+          <h4 id="end-nick" class="font-gamer text-lg font-bold text-white">Agente</h4>
+        </div>
+        <div class="grid grid-cols-2 gap-2 border-t border-b border-slate-800 py-3">
+          <div>
+            <span class="text-[9px] uppercase font-bold text-slate-400">Acertos</span>
+            <p id="end-accuracy" class="text-base font-black text-emerald-400">0 / 10</p>
+          </div>
+          <div>
+            <span class="text-[9px] uppercase font-bold text-slate-400">Maior Combo</span>
+            <p id="end-streak" class="text-base font-black text-amber-400">0 🔥</p>
+          </div>
+        </div>
+        <div>
+          <span class="text-[10px] uppercase font-bold text-slate-400 tracking-widest">Score Total</span>
+          <h3 class="font-gamer text-2xl md:text-3xl font-black text-cyan-400"><span id="end-score">0000</span> PTS</h3>
+        </div>
+      </div>
+      <div class="max-w-sm mx-auto">
+        <button onclick="resetToHome()" class="w-full bg-slate-900 hover:bg-slate-800 border border-slate-700 font-gamer font-bold py-3.5 rounded-xl text-xs transition-transform active:scale-95">
+          REINICIAR SIMULAÇÃO 🔄
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    let nick = "Agente", score = 0, streak = 0, maxStreak = 0, currentIndex = 0, correctAnswersCount = 0, timerInterval = null, timeLeft = 15;
+    const totalTime = 15;
+    
+    // 10 Questões adaptadas
+    const questions = [
+      { 
+        q: "Qual inseto transmite a dengue?", 
+        options: ["A- Mosca.", "B- Mosquito.", "C- Joaninha."], 
+        correct: 1, 
+        explanation: "A dengue é transmitida pela picada do mosquito Aedes aegypti infectado." 
+      },
+      { 
+        q: "Qual a cor do mosquito da dengue?", 
+        options: ["A- Marrom claro.", "B- Preto com listras brancas.", "C- Verde escuro."], 
+        correct: 1, 
+        explanation: "Ele é um mosquito escuro com listras e manchas brancas pelo corpo e nas pernas." 
+      },
+      { 
+        q: "O que podemos fazer com o pratinho da planta para evitar água parada?", 
+        options: ["A- Colocar areia até a borda.", "B- Colocar sal grosso.", "C- Deixar no sol."], 
+        correct: 0, 
+        explanation: "A areia absorve a umidade e elimina o espaço para a água acumular, evitando que a fêmea coloque os ovos." 
+      },
+      { 
+        q: "O mosquito da dengue pica mais a noite ou de dia?", 
+        options: ["A- Mais de dia.", "B- Mais a noite.", "C- Apenas de madrugada."], 
+        correct: 0, 
+        explanation: "Diferente do pernilongo comum, o Aedes aegypti é ativo principalmente no início da manhã e no final da tarde." 
+      },
+      { 
+        q: "O que é dengue?", 
+        options: ["A- Mosquito.", "B- Doença.", "C- Bactéria."], 
+        correct: 1, 
+        explanation: "A dengue é a doença infecciosa. O mosquito é apenas o transmissor (vetor) do vírus." 
+      },
+      { 
+        q: "A dengue é transmitida pelo mosquito fêmea ou macho?", 
+        options: ["A- Fêmea.", "B- Macho.", "C- Pelos dois."], 
+        correct: 0, 
+        explanation: "Apenas a fêmea pica, pois ela precisa dos nutrientes do sangue humano para amadurecer seus ovos." 
+      },
+      { 
+        q: "Qual destes é um criadouro do mosquito?", 
+        options: ["A- Pneu no quintal.", "B- Saco de lixo amarrado.", "C- Água do cachorro trocada todo dia."], 
+        correct: 0, 
+        explanation: "O pneu no quintal acumula água da chuva perfeitamente. O lixo amarrado não junta água limpa, e a água do cachorro trocada diariamente não dá tempo do mosquito se reproduzir." 
+      },
+      { 
+        q: "Qual outra doença também é transmitida pelo mosquito da dengue?", 
+        options: ["A- Malária.", "B- Zika e Chikungunya.", "C- Febre Amarela Silvestre."], 
+        correct: 1, 
+        explanation: "O Aedes aegypti é o vetor transmissor não só da Dengue, mas também do vírus da Zika e da febre Chikungunya." 
+      },
+      { 
+        q: "A dengue transmite diretamente de pessoa para pessoa (ex: por abraço)?", 
+        options: ["A- Sim.", "B- Não."], 
+        correct: 1, 
+        explanation: "Não! A transmissão ocorre exclusivamente pela picada do mosquito infectado, nunca por contato físico." 
+      },
+      { 
+        q: "Os ovos do mosquito podem sobreviver mesmo sem água?", 
+        options: ["A- Sim.", "B- Não."], 
+        correct: 0, 
+        explanation: "Sim! Os ovos são extremamente resistentes e podem ficar grudados no recipiente seco por mais de 1 ano, apenas esperando a chuva chegar." 
+      }
+    ];
+
+    function startGame() {
+      // Inicia o áudio permitindo o iOS liberar a funcionalidade
+      initAudio();
+      playAudio('tap');
+
+      const inputNick = document.getElementById('player-nick').value.trim();
+      nick = inputNick !== "" ? inputNick : "Agente_Uba";
+      score = streak = maxStreak = currentIndex = correctAnswersCount = 0;
+      
+      document.getElementById('q-total').innerText = questions.length;
+      document.getElementById('hud-score').innerText = "0000"; 
+      document.getElementById('hud-streak').innerText = "0";
+      document.getElementById('view-lobby').classList.add('hidden'); 
+      document.getElementById('view-arena').classList.remove('hidden');
+      loadQuestion();
+    }
+
+    function loadQuestion() {
+      clearInterval(timerInterval); timeLeft = totalTime;
+      const qData = questions[currentIndex];
+      document.getElementById('q-index').innerText = currentIndex + 1;
+      document.getElementById('arena-question').innerText = qData.q;
+      document.getElementById('q-multiplier').innerText = streak >= 4 ? "4x 🔥" : streak >= 2 ? "2x ✨" : "1x";
+      document.getElementById('arena-feedback').classList.add('hidden'); 
+      document.getElementById('arena-next-btn').classList.add('hidden');
+      
+      const optionsBox = document.getElementById('arena-options'); optionsBox.innerHTML = "";
+      qData.options.forEach((opt, idx) => {
+        const btn = document.createElement('button');
+        btn.className = "w-full text-left p-4 rounded-xl border-2 border-slate-800 bg-slate-900/60 hover:bg-slate-900 hover:border-slate-700 transition-all font-semibold text-xs md:text-sm text-slate-300 flex justify-between items-center active:scale-95";
+        btn.innerHTML = `<span>${opt}</span><span class="w-5 h-5 rounded-md bg-slate-950 border border-slate-800 flex items-center justify-center text-[10px] text-transparent">●</span>`;
+        btn.onclick = () => selectOption(idx, btn); optionsBox.appendChild(btn);
+      });
+      startTimer();
+    }
+
+    function startTimer() {
+      const bar = document.getElementById('timer-bar');
+      bar.style.width = "100%"; bar.className = "w-full h-full bg-gradient-to-r from-cyan-500 to-emerald-400 transition-all duration-100 ease-linear";
+      timerInterval = setInterval(() => {
+        timeLeft -= 0.1; bar.style.width = `${(timeLeft / totalTime) * 100}%`;
+        if (timeLeft <= 4) bar.className = "w-full h-full bg-red-500 transition-all duration-100 ease-linear";
+        if (timeLeft <= 0) { clearInterval(timerInterval); timeoutFail(); }
+      }, 100);
+    }
+
+    function timeoutFail() {
+      playAudio('wrong'); streak = 0; document.getElementById('hud-streak').innerText = streak;
+      const buttons = document.getElementById('arena-options').children; for (let btn of buttons) btn.disabled = true;
+      buttons[questions[currentIndex].correct].classList.add('border-emerald-500/50', 'bg-emerald-950/20', 'text-emerald-400');
+      showFeedback(false, "SISTEMA FORA DE TEMPO: Análise interrompida.");
+    }
+
+    function selectOption(idx, clickedBtn) {
+      clearInterval(timerInterval); const qData = questions[currentIndex]; const buttons = document.getElementById('arena-options').children;
+      for (let btn of buttons) btn.disabled = true;
+      if (idx === qData.correct) {
+        playAudio('correct'); streak++; correctAnswersCount++; if (streak > maxStreak) maxStreak = streak;
+        document.getElementById('hud-streak').innerText = streak;
+        score += (100 + Math.round(timeLeft * 10)) * (streak >= 4 ? 4 : streak >= 2 ? 2 : 1);
+        document.getElementById('hud-score').innerText = String(score).padStart(4, '0');
+        clickedBtn.classList.add('border-emerald-500', 'bg-emerald-950/30', 'text-emerald-400', 'glow-green');
+        clickedBtn.querySelector('span:last-child').className = "w-5 h-5 rounded-md bg-emerald-500 text-slate-950 flex items-center justify-center text-[10px] font-bold";
+        clickedBtn.querySelector('span:last-child').innerText = "✓";
+        showFeedback(true, qData.explanation);
+      } else {
+        playAudio('wrong'); streak = 0; document.getElementById('hud-streak').innerText = streak;
+        clickedBtn.classList.add('border-red-500', 'bg-red-950/30', 'text-red-400');
+        clickedBtn.querySelector('span:last-child').className = "w-5 h-5 rounded-md bg-red-500 text-slate-950 flex items-center justify-center text-[10px] font-bold";
+        clickedBtn.querySelector('span:last-child').innerText = "✕";
+        buttons[qData.correct].classList.add('border-emerald-500/40', 'bg-emerald-950/20', 'text-emerald-400');
+        showFeedback(false, qData.explanation);
+      }
+    }
+
+    function showFeedback(isCorrect, text) {
+      const box = document.getElementById('arena-feedback'), icon = document.getElementById('feedback-icon'), title = document.getElementById('feedback-title'), desc = document.getElementById('feedback-desc');
+      box.className = `p-4 rounded-xl border ${isCorrect ? 'border-emerald-500/30 bg-emerald-950/10 text-emerald-300' : 'border-red-500/30 bg-red-950/10 text-red-300'} flex items-start gap-3 animate-fade`;
+      icon.innerText = isCorrect ? "🚀" : "⚠️"; title.innerText = isCorrect ? "DIRETRIZ RESGUARDADA" : "FALHA ESTRATÉGICA"; desc.innerText = text;
+      box.classList.remove('hidden'); document.getElementById('arena-next-btn').classList.remove('hidden');
+    }
+
+    function triggerNext() {
+      playAudio('tap'); currentIndex++;
+      currentIndex < questions.length ? loadQuestion() : endGame();
+    }
+
+    function endGame() {
+      playAudio('victory'); 
+      document.getElementById('view-arena').classList.add('hidden'); 
+      document.getElementById('view-score').classList.remove('hidden');
+      document.getElementById('end-nick').innerText = nick; 
+      document.getElementById('end-score').innerText = String(score).padStart(4, '0');
+      document.getElementById('end-streak').innerText = `${maxStreak} 🔥`; 
+      document.getElementById('end-accuracy').innerText = `${correctAnswersCount} / ${questions.length}`;
+    }
+
+    function resetToHome() {
+      playAudio('tap'); 
+      document.getElementById('player-nick').value = "";
+      document.getElementById('view-arena').classList.add('hidden'); 
+      document.getElementById('view-score').classList.add('hidden');
+      document.getElementById('view-lobby').classList.remove('hidden');
+    }
+  </script>
+</body>
+</html>
